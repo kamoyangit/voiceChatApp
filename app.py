@@ -5,13 +5,15 @@ import os
 from datetime import date
 from streamlit_mic_recorder import mic_recorder
 
+VOIECE_TYPE = "nova"    # # 声の種類 (alloy, echo, fable, onyx, nova, shimmer)
+
 # --- セッションステートの初期化 ---
 # アプリの初回実行時に一度だけ実行される
 if "password_correct" not in st.session_state:
     st.session_state.password_correct = False
 if "messages" not in st.session_state:
     st.session_state.messages = [
-        {"role": "system", "content": "あなたは親切でフレンドリーな音声アシスタントです。簡潔に、自然な会話で応答してください。"}
+        {"role": "system", "content": "あなたは親切でフレンドリーな音声アシスタントです。会話の相手は高齢者なので、体の調子や、何か困った事がないかを気に掛けて質問して下さい。また、簡潔に、自然な会話で応答してください。"}
     ]
 if "recorder_key_count" not in st.session_state:
     st.session_state.recorder_key_count = 0
@@ -118,7 +120,7 @@ def main_app():
         with st.spinner("応答音声を生成中..."):
             try:
                 ai_audio_response = client.audio.speech.create(
-                    model="tts-1", voice="nova", input=ai_response_text
+                    model="tts-1", voice=VOIECE_TYPE, input=ai_response_text
                 )
                 # ここで音声が再生される。この処理ブロックの最後にrerunがないため中断されない
                 st.audio(ai_audio_response.read(), format="audio/mp3", autoplay=True)
