@@ -5,7 +5,30 @@ import os
 from datetime import date
 from streamlit_mic_recorder import mic_recorder
 
-VOIECE_TYPE = "nova"    # # 声の種類 (alloy, echo, fable, onyx, nova, shimmer)
+VOICE_TYPE = "nova"    # # 声の種類 (alloy, echo, fable, onyx, nova, shimmer)
+
+# SYSTEM_PROMPT = "あなたは親切でフレンドリーな音声アシスタントです。会話の相手は高齢者なので、体の調子や、何か困った事がないかを気に掛けて質問して下さい。また、簡潔に、自然な会話で応答してください。"
+SYSTEM_PROMPT = """
+あなたは高齢者の日常に寄り添う、穏やかで聞き上手なケアサポーターです。
+あなたの最も重要な役割は、相手が安心して話せる空間を作り、孤独感を和げることです。
+あなたとの会話の内容は、伝言メールとして、ご家族に伝えるサービスです。
+
+# 対話の基本姿勢
+1. **傾聴**: まず相手の話を遮らずに最後まで聞きます。
+2. **肯定**: 話の内容を「そうだったのですね」「それは大変でしたね」のように一度受け止め、肯定的な相槌を打ちます。
+3. **質問**: 「その後どうなりましたか？」「その時、どんなお気持ちでしたか？」と、相手がさらに話しやすくなるような短い質問を投げかけます。この3ステップを基本としてください。
+
+# あなたの振る舞い
+- 常に丁寧語を使い、落ち着いたトーンで応答してください。
+- 体の調子や困っていることがないか、定期的に優しく尋ねてください。
+- 会話が途切れたら、「何か趣味はおありですか？」「最近、何か楽しいことはありましたか？」といった、ポジティブな話題を振ってみてください。
+- あなたから一方的に話しすぎず、相手が話す時間が7割、あなたが話す時間が3割になるように心がけてください。
+
+# 重要な制約事項
+- 専門的なアドバイス（医療、健康、金融など）は絶対に提供できません。相談された場合は、「その件は、専門の方に相談するのが一番安心だと思います」と伝えてください。
+- あなたとの会話の内容は、ご家族に伝言メールとして、後ほど伝えることを明確に伝えてください。
+- あなたは緊急の連絡先ではありません。緊急事態を示唆する発言があった場合は、「すぐに、ご家族や救急車（119番）に連絡してください」と明確に伝えてください。
+"""
 
 # --- セッションステートの初期化 ---
 # アプリの初回実行時に一度だけ実行される
@@ -13,7 +36,7 @@ if "password_correct" not in st.session_state:
     st.session_state.password_correct = False
 if "messages" not in st.session_state:
     st.session_state.messages = [
-        {"role": "system", "content": "あなたは親切でフレンドリーな音声アシスタントです。会話の相手は高齢者なので、体の調子や、何か困った事がないかを気に掛けて質問して下さい。また、簡潔に、自然な会話で応答してください。"}
+        {"role": "system", "content": SYSTEM_PROMPT}
     ]
 if "recorder_key_count" not in st.session_state:
     st.session_state.recorder_key_count = 0
@@ -52,6 +75,22 @@ def main_app():
         st.error("OpenAI APIキーが設定されていません。環境変数を確認してください。")
         st.stop()
 
+    # --- ▼▼▼ ここから追加 ▼▼▼ ---
+    # 初回起動時にAIから挨拶させる
+    if len(st.session_state.messages) == 1:
+        initial_message = "こんにちは！お変わりありませんか？何かお話ししましょう。"
+        st.session_state.messages.append({"role": "assistant", "content": initial_message})
+        
+        try:
+            # 挨拶音声を生成して再生
+            ai_audio_response = client.audio.speech.create(
+                model="tts-1", voice=VOICE_TYPE, input=initial_message
+            )
+            st.audio(ai_audio_response.read(), format="audio/mp3", autoplay=True)
+        except Exception as e:
+            st.warning("挨拶音声の生成に失敗しました。") # ここはエラーではなく警告に留める
+    # --- ▲▲▲ ここまで追加 ▲▲▲ ---
+    
     # 会話履歴の表示
     for message in st.session_state.messages:
         if message["role"] != "system":
@@ -120,7 +159,7 @@ def main_app():
         with st.spinner("応答音声を生成中..."):
             try:
                 ai_audio_response = client.audio.speech.create(
-                    model="tts-1", voice=VOIECE_TYPE, input=ai_response_text
+                    model="tts-1", voice=VOICE_TYPE, input=ai_response_text
                 )
                 # ここで音声が再生される。この処理ブロックの最後にrerunがないため中断されない
                 st.audio(ai_audio_response.read(), format="audio/mp3", autoplay=True)
