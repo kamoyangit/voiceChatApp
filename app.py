@@ -2,7 +2,8 @@ import streamlit as st
 import openai
 import io
 import os
-from datetime import date
+# from datetime import date # dateを扱うためにインポート
+from datetime import date, datetime, timezone, timedelta
 from streamlit_mic_recorder import mic_recorder
 
 VOICE_TYPE = "nova"    # # 声の種類 (alloy, echo, fable, onyx, nova, shimmer)
@@ -63,11 +64,21 @@ def main_app():
     st.title("🤖 AI音声アシスタント")
     st.write("マイクボタンを押して、AIと会話を始めましょう。")
 
-    # 利用期限チェック
-    expiration_date = date(2025, 9, 30)
-    if date.today() > expiration_date:
+    # 1. 利用期限を設定 (2025年10月10日)
+    expiration_date = date(2025, 10, 10)
+    
+    # 2. 今日の日付を取得
+    # today = date.today()
+    # 2. JSTを取得して、その値から、日付だけを抜き取る
+    JST = timezone(timedelta(hours=9), name='JST')
+    now_jst = datetime.now(JST)
+    today = now_jst.date()
+    
+    # 3. 今日の日付が利用期限を過ぎていないかチェック
+    if today > expiration_date:
         st.error(f"このアプリケーションの利用期限（{expiration_date.strftime('%Y年%m月%d日')}）は終了しました。")
-        st.stop()
+        st.info("ご利用ありがとうございました。")
+        st.stop()  # ここでアプリの処理を完全に停止する
 
     try:
         client = openai.OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
