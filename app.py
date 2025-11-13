@@ -64,8 +64,8 @@ def main_app():
     st.title("🤖 AI音声アシスタント")
     st.write("マイクボタンを押して、AIと会話を始めましょう。")
 
-    # 1. 利用期限を設定 (2025年10月10日)
-    expiration_date = date(2025, 10, 10)
+    # 1. 利用期限を設定 (2025年12月10日)
+    expiration_date = date(2025, 12, 10)
     
     # 2. 今日の日付を取得
     # today = date.today()
